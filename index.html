@@ -271,7 +271,7 @@
       }
     ];
 
-    const LOCK_KEY = "birthday_hunt_locked";
+    const DB_URL = "https://birthdaybikki-default-rtdb.firebaseio.com/huntLocked.json";
     const UNLOCK_PASSWORD = "Notresspassing";
     let currentStep = 0;
 
@@ -313,25 +313,29 @@
       }
     }
 
-    // Check remote status.json first, then fallback to localStorage
-    async function checkRemoteLock() {
+    async function syncLockState() {
       try {
-        const res = await fetch(`status.json?t=${Date.now()}`);
-        const data = await res.json();
-        if (data.locked === true) {
+        const res = await fetch(`${DB_URL}?t=${Date.now()}`);
+        const isLocked = await res.json();
+        if (isLocked === true) {
           showScreen(lockedScreen);
-          return;
+        } else {
+          showScreen(startScreen);
         }
-      } catch (e) {
-        // Ignore network errors and fall back to localStorage
-      }
-
-      if (localStorage.getItem(LOCK_KEY) === "true") {
-        showScreen(lockedScreen);
+      } catch (err) {
+        console.error("Error checking lock state:", err);
       }
     }
 
-    checkRemoteLock();
+    async function updateRemoteLock(locked) {
+      await fetch(DB_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(locked)
+      });
+    }
+
+    syncLockState();
 
     document.getElementById("start-btn").addEventListener("click", () => {
       currentStep = 0;
@@ -355,16 +359,16 @@
       if (e.key === "Enter") checkCode();
     });
 
-    document.getElementById("finish-btn").addEventListener("click", () => {
-      localStorage.setItem(LOCK_KEY, "true");
+    document.getElementById("finish-btn").addEventListener("click", async () => {
+      await updateRemoteLock(true);
       unlockInput.value = "";
       lockError.textContent = "";
       showScreen(lockedScreen);
     });
 
-    function checkUnlock() {
+    async function checkUnlock() {
       if (unlockInput.value === UNLOCK_PASSWORD) {
-        localStorage.removeItem(LOCK_KEY);
+        await updateRemoteLock(false);
         currentStep = 0;
         showScreen(startScreen);
       } else {
