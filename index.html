@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ready for gifts ?</title>
+  <title>Birthday Treasure Hunt</title>
   <!-- Gift Box Tab Bar Icon (Favicon) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='27' width='42' height='29' rx='5' fill='%23ff3b6b'/%3E%3Crect x='6' y='18' width='52' height='11' rx='4' fill='%23ff7597'/%3E%3Crect x='28' y='18' width='8' height='38' fill='%23ffd166'/%3E%3Crect x='11' y='38' width='42' height='6' fill='%23ffd166'/%3E%3Cpath d='M32 18C22 5 11 10 20 18H32Z' fill='%23ffd166'/%3E%3Cpath d='M32 18C42 5 53 10 44 18H32Z' fill='%23ffd166'/%3E%3C/svg%3E" />
   <style>
@@ -26,7 +26,6 @@
       padding: 20px;
     }
 
-    /* Confetti Canvas */
     #confetti-canvas {
       position: fixed;
       top: 0;
@@ -37,7 +36,6 @@
       z-index: 1;
     }
 
-    /* Floating Birthday Cake Emojis */
     .floating-cakes {
       position: fixed;
       inset: 0;
@@ -70,7 +68,6 @@
       }
     }
 
-    /* Main Card Container */
     .card {
       position: relative;
       z-index: 10;
@@ -316,10 +313,25 @@
       }
     }
 
-    // Check if locked on page load
-    if (localStorage.getItem(LOCK_KEY) === "true") {
-      showScreen(lockedScreen);
+    // Check remote status.json first, then fallback to localStorage
+    async function checkRemoteLock() {
+      try {
+        const res = await fetch(`status.json?t=${Date.now()}`);
+        const data = await res.json();
+        if (data.locked === true) {
+          showScreen(lockedScreen);
+          return;
+        }
+      } catch (e) {
+        // Ignore network errors and fall back to localStorage
+      }
+
+      if (localStorage.getItem(LOCK_KEY) === "true") {
+        showScreen(lockedScreen);
+      }
     }
+
+    checkRemoteLock();
 
     document.getElementById("start-btn").addEventListener("click", () => {
       currentStep = 0;
